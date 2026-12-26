@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CF 800 Quest Tracker</title>
+<meta name="claude:search" content="A progress tracker for a curated list of Codeforces 800-rated practice problems. Mark problems solved or in progress, filter by topic, add notes and paste submissions to auto-tick. Dark neon dashboard with progress ring and heatmap.">
+<style>
+:root{--bg:#08061a;--card:#140f30;--panel:#0f0b26;--line:#33296b;--tx:#f4f2ff;--mut:#a9a3d6;--a:#8b5cf6;--b:#22d3ee;--c:#f472b6;--ok:#34d399;--warn:#fbbf24}
+:root[data-accent=sunset]{--a:#f43f5e;--b:#fbbf24;--c:#fb7185}
+:root[data-accent=matrix]{--a:#10b981;--b:#a3e635;--c:#2dd4bf}
+:root[data-mode=light]{--bg:#f6f4ff;--card:#fff;--panel:#fff;--line:#d9d3f5;--tx:#171233;--mut:#5d5788}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(900px 500px at 0% -5%,color-mix(in srgb,var(--a) 38%,transparent),transparent),radial-gradient(700px 500px at 100% 0,color-mix(in srgb,var(--b) 28%,transparent),transparent),radial-gradient(800px 600px at 50% 110%,color-mix(in srgb,var(--c) 22%,transparent),transparent) fixed,var(--bg);overflow-x:hidden;color:var(--tx);font:15px/1.5 system-ui,sans-serif;min-height:100vh}
+main{max-width:1000px;margin:auto;padding:24px 16px 60px}
+a{color:inherit;text-decoration:none}a:hover{color:var(--b)}
+button,input,select,textarea{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px}
+[hidden]{display:none!important}
+button{cursor:pointer}button:hover{border-color:var(--a)}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1{font-size:clamp(28px,6vw,44px);letter-spacing:-1px;background:linear-gradient(90deg,var(--a),var(--c),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{color:var(--mut)}
+.top{display:grid;grid-template-columns:auto 1fr;gap:16px;margin:20px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.ring{width:170px;height:170px;border-radius:50%;background:conic-gradient(var(--a),var(--b) calc(var(--p,0)*1%),var(--line) 0);display:grid;place-items:center;margin:auto}
+.ring div{width:138px;height:138px;border-radius:50%;background:var(--card);display:grid;place-content:center;text-align:center}
+.ring b{font-size:34px}.ring span{color:var(--mut);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{border-top:3px solid var(--c);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:var(--mut)}
+#lvl{font-weight:600}
+#heat{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+#heat i{width:18px;height:18px;border-radius:5px;background:var(--line)}
+@media(max-width:640px){.top{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+<header><h1>800 Quest</h1><p>Codeforces 800-rated tracker · curated essentials, topic by topic</p>
+<nav class="links" aria-label="Codeforces links">
+<a href="https://codeforces.com/profile/nishantsingh2jan1998" target="_blank" rel="noopener">My profile ↗</a>
+<a href="https://codeforces.com/submissions/nishantsingh2jan1998" target="_blank" rel="noopener">My submissions ↗</a>
+<a href="https://codeforces.com/problemset?tags=800-800" target="_blank" rel="noopener">All 800 problems ↗</a>
+<a href="https://codeforces.com/contests" target="_blank" rel="noopener">Contests ↗</a>
+</nav></header>
+<section class="top">
+ <div class="card"><div class="ring" id="ring"><div><b id="pct">0%</b><span id="frac"></span></div></div></div>
+ <div class="card">
+  <div class="stats">
+   <div class="stat"><b id="sDone" style="color:var(--ok)">0</b><span>Solved</span></div>
+   <div class="stat"><b id="sTry" style="color:var(--warn)">0</b><span>Attempted</span></div>
+   <div class="stat"><b id="sLeft">0</b><span>Remaining</span></div>
+   <div class="stat"><b id="sStreak">0</b><span>Day streak</span></div>
+  </div>
+  <div id="lvl"></div>
+  <div id="heat" aria-label="Last 28 days of solves"></div>
+  <div class="goal"><label for="goal">Daily goal</label> <select id="goal"><option>1</option><option selected>2</option><option>3</option><option>5</option></select> <span id="today"></span></div>
+ </div>
+</section>
+<style>
+.next{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-color:var(--a);box-shadow:0 0 30px #7c5cff33}
+.next small{color:var(--mut);display:block}.next a{font-size:20px;font-weight:700}
+.go{background:linear-gradient(90deg,var(--a),var(--c));color:#fff;font-weight:700;border:0;border-radius:10px;padding:9px 18px;display:inline-block}
+.go:hover{color:#fff;filter:brightness(1.15)}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:14px 0}
+.topics button{text-align:left;padding:12px;border-radius:14px}
+.topics button[aria-pressed=true]{border-color:var(--b);box-shadow:0 0 0 2px var(--b) inset}
+.topics small{color:var(--mut)}
+.bar{height:6px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));transition:width .5s}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tools input{flex:1;min-width:140px}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin:8px 0}
+.links,.seg{display:flex;gap:8px;flex-wrap:wrap}.links{margin-top:12px}
+.links a{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 14px;font-size:13px}
+.links a:hover{border-color:var(--b)}
+.seg button[aria-pressed=true]{background:linear-gradient(90deg,var(--a),var(--c));color:#fff;border-color:transparent}
+.acts{display:flex;gap:6px}.open{border:1px solid var(--b);color:var(--b);border-radius:10px;padding:8px 12px;font-weight:600;white-space:nowrap}
+.goal{margin-top:12px;font-size:13px;color:var(--mut)}
+@media(max-width:480px){.row{grid-template-columns:auto 1fr}.acts{grid-column:2}.next .go{padding:9px 14px}.seg{width:100%}.seg button{flex:1;padding:8px 4px}}
+h2{font-size:18px;margin:22px 0 8px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:7px}
+.row{transition:transform .15s,border-color .15s}.row:hover{transform:translateY(-2px);border-color:var(--a)}.row.s2{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--panel))}.row.s1{border-color:var(--warn)}
+.st{width:36px;height:36px;padding:0;border-radius:50%;font-weight:700}
+.s2 .st{background:var(--ok);color:#04251a;border-color:var(--ok)}.s1 .st{background:var(--warn);color:#2b1d00;border-color:var(--warn)}
+.row small{color:var(--mut);display:block}
+.note{grid-column:1/-1;width:100%;font-size:13px}
+details{margin-top:26px}summary{cursor:pointer;font-weight:600}
+textarea{width:100%;min-height:110px;margin:10px 0;font:12px/1.4 ui-monospace,monospace}
+#msg{color:var(--b);min-height:22px}
+</style>
+<div class="card next"><div><small>Solve next</small><a id="nName" target="_blank" rel="noopener"></a></div><div><button id="shuffle">Surprise me</button> <a class="go" id="nGo" target="_blank" rel="noopener">Open problem</a></div></div>
+<div class="topics" id="topics"></div>
+<div class="sticky">
+<div class="tools" style="margin:0 0 8px"><input id="q" type="search" placeholder="Search name or ID ( press / )" aria-label="Search">
+<select id="sort" aria-label="Sort"><option value="">By topic order</option><option value="name">Name A–Z</option><option value="todo">Unsolved first</option></select></div>
+<div class="seg" id="seg" aria-label="Status filter"><button data-f="">All</button><button data-f="0">To do</button><button data-f="1">Attempted</button><button data-f="2">Solved</button></div>
+</div>
+<div class="tools"><select id="accent" aria-label="Colour theme"><option value="">Neon</option><option value="sunset">Sunset</option><option value="matrix">Matrix</option></select><button id="mode">Light / dark</button></div>
+<p style="color:var(--mut);font-size:13px">Tap the circle: to do → attempted (!) → solved (✓). ✎ adds a note.</p>
+<div id="list"></div>
+<details class="card"><summary>Add your own problem</summary>
+<div class="tools"><input id="cid" placeholder="ID, e.g. 96A" aria-label="Problem ID"><input id="cn" placeholder="Name" aria-label="Problem name"><button id="add">Add</button></div><div id="amsg" role="status"></div></details>
+<details class="card"><summary>Auto-tick from Codeforces, backup and restore</summary>
+<p>Copy your Codeforces "My submissions" page, paste it below and press Sync.</p>
+<textarea id="box" aria-label="Paste submissions or backup"></textarea>
+<div class="tools"><button id="sync">Sync submissions</button><button id="exp">Copy backup</button><button id="imp">Restore backup</button><button id="reset">Reset progress</button></div>
+<div id="msg" role="status"></div></details>
+</main>
+<script>
+const T={
+"Warm-up classics":"4A Watermelon|71A Way Too Long Words|231A Team|158A Next Round|50A Domino piling|282A Bit++|263A Beautiful Matrix|339A Helpful Maths|281A Word Capitalization|546A Soldier and Bananas|791A Bear and Big Brother|977A Wrong Subtraction|617A Elephant",
+"Strings":"112A Petya and Strings|236A Boy or Girl|266A Stones on the Table|59A Word|41A Translation|734A Anton and Danik|110A Nearly Lucky Number|520A Pangram|705A Hulk|1367A Short Substrings|1703A YES or YES?|1791A Codeforces Checking|1915B Not Quite Latin Square",
+"Math":"1A Theatre Square|467A George and Accommodation|486A Calculating Function|200B Drinks|785A Anton and Polyhedrons|1328A Divisibility Problem|1352A Sum of Round Numbers|1335A Candies and Two Sisters|1374A Required Remainder|1409A Yet Another Two Integers Problem|1360A Minimal Square|1760A Medium Number",
+"Loops and arrays":"116A Tram|266B Queue at the School|271A Beautiful Year|344A Magnets|677A Vanya and Fence|148A Insomnia cure|144A Arrival of the General|61A Ultra-Fast Mathematician|268A Games|469A I Wanna Be the Guy|1030A In Search of an Easy Problem|228A Is your horseshoe on the other hoof?|1692A Marathon|1692B All Distinct",
+"Greedy and constructive":"472A Design Tutorial: Learn from Math|1343B Balanced Array|1399A Remove Smallest|1399B Gifts Fixing|1353A Most Unstable Array|1353B Two Arrays And Swaps|1360B Honest Coach|1472A Cards for Friends|1512A Spy Detected!|1520A Do Not Be Distracted!|1520B Ordinary Numbers|1541A Pretty Permutations|1542A Odd Set|1607A Linear Keyboard",
+"Recent rounds":"1669A Division?|1676A Lucky?|1791B Following Directions|1791C Prepend and Append|1837A Grasshopper on a Line|1850A To My Critics|1850B Ten Words of Wisdom|1873A Short Sort|1873B Good Kid|1873C Target Practice|1899A Game with Integers|1900A Cover in Water|1901A Line Trip|1915A Odd One Out|2009A Minimize!"};
+const P=[];for(const t in T)for(const s of T[t].split("|")){const i=s.indexOf(" "),id=s.slice(0,i),m=id.match(/^(\d+)([A-Z]\d?)$/);P.push({id,n:s.slice(i+1),t,u:`https://codeforces.com/problemset/problem/${m[1]}/${m[2]}`})}
+const $=i=>document.getElementById(i),KEY="cf800-v1";
+const url=id=>{const m=id.match(/^(\d+)([A-Z]\d?)$/);return `https://codeforces.com/problemset/problem/${m[1]}/${m[2]}`};
+let F="",armed=false;
+const day=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+// seeded from submissions up to 26 Dec 2026
+const seed={s:{"4A":2,"71A":2,"231A":2,"282A":2,"158A":2,"50A":2,"339A":2,"263A":1},d:{"4A":"2026-12-22","71A":"2026-12-22","231A":"2026-12-22","282A":"2026-12-23","158A":"2026-12-25","50A":"2026-12-25","339A":"2026-12-26"},n:{"263A":"TLE on test 1: check how input is read"}};
+let S=seed,topic="",pick=null;
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.s)S=x}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const st=id=>S.s[id]||0;
+S.c=S.c||[];
+const custom=()=>{T["My picks"]=T["My picks"]||"";for(const c of S.c)if(!P.some(p=>p.id===c.id))P.push({id:c.id,n:c.n,t:"My picks",u:url(c.id)})};
+custom();
+function look(){const h=document.documentElement;h.dataset.accent=S.accent||"";h.dataset.mode=S.mode||"";$("accent").value=S.accent||"";$("goal").value=S.goal||2}
+function set(id,v,date){S.s[id]=v;if(v===2)S.d[id]=date||S.d[id]||day(new Date());else delete S.d[id]}
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+function stats(){
+ const done=P.filter(p=>st(p.id)===2).length,tr=P.filter(p=>st(p.id)===1).length,pc=Math.round(done*100/P.length);
+ $("ring").style.setProperty("--p",pc);$("pct").textContent=pc+"%";$("frac").textContent=done+" / "+P.length;
+ $("sDone").textContent=done;$("sTry").textContent=tr;$("sLeft").textContent=P.length-done;
+ const c={};for(const k in S.d)c[S.d[k]]=(c[S.d[k]]||0)+1;
+ const d=new Date();if(!c[day(d)])d.setDate(d.getDate()-1);let n=0;while(c[day(d)]){n++;d.setDate(d.getDate()-1)}$("sStreak").textContent=n;
+ const g=+$("goal").value,td=c[day(new Date())]||0;$("today").textContent=`· today ${td}/${g}${td>=g?" 🎉":""}`;
+ const L=[[0,"Newbie start"],[10,"Warmed up"],[25,"Implementer"],[50,"800 Solid"],[P.length,"800 Cleared, move to 900"]];
+ const i=L.filter(l=>done>=l[0]).length-1,nx=L[i+1];
+ $("lvl").textContent="Level: "+L[i][1]+(nx?` · ${nx[0]-done} more to "${nx[1]}"`:"");
+ $("heat").replaceChildren(...[...Array(28)].map((_,j)=>{const x=new Date();x.setDate(x.getDate()-27+j);const k=day(x),v=c[k]||0,e=el("i",{title:`${k}: ${v} solved`});if(v)e.style.background=`rgba(52,211,153,${Math.min(1,.35+v*.2)})`;return e}));
+ $("topics").replaceChildren(...Object.keys(T).filter(t=>P.some(p=>p.t===t)).map(t=>{const a=P.filter(p=>p.t===t),k=a.filter(p=>st(p.id)===2).length,fill=el("i");fill.style.width=k*100/a.length+"%";
+  const b=el("button",{onclick:()=>{topic=topic===t?"":t;draw()}},el("div",{textContent:t}),el("small",{textContent:`${k} of ${a.length}`}),el("div",{className:"bar"},fill));b.setAttribute("aria-pressed",topic===t);return b}));
+ if(!pick||st(pick.id)===2)pick=P.find(p=>st(p.id)===1)||P.find(p=>!st(p.id));
+ if(pick){$("nName").textContent=pick.id+" · "+pick.n;$("nName").href=$("nGo").href=pick.u}else{$("nName").textContent="All solved. Well done!";$("nGo").hidden=true}
+}
+function draw(){
+ stats();
+ const q=$("q").value.toLowerCase(),f=F,so=$("sort").value,out=[];
+ for(const x of $("seg").children)x.setAttribute("aria-pressed",x.dataset.f===F);
+ for(const t in T){
+  if(topic&&t!==topic)continue;
+  const a=P.filter(p=>p.t===t&&(p.id+" "+p.n).toLowerCase().includes(q)&&(f===""||st(p.id)==f));
+  if(so==="name")a.sort((x,y)=>x.n.localeCompare(y.n));if(so==="todo")a.sort((x,y)=>(st(x.id)===2)-(st(y.id)===2));
+  if(!a.length)continue;out.push(el("h2",{textContent:t}));
+  for(const p of a){
+   const v=st(p.id),row=el("div",{className:"row s"+v});
+   const b=el("button",{className:"st",textContent:["","!","✓"][v],onclick:()=>{set(p.id,(st(p.id)+1)%3);save();draw()}});b.setAttribute("aria-label",p.n+": "+["to do","attempted","solved"][v]);
+   const note=el("input",{className:"note",value:S.n[p.id]||"",placeholder:"Approach, mistake, idea learned",hidden:!S.n[p.id],oninput:e=>{S.n[p.id]=e.target.value;save()}});
+   row.append(b,el("div",{},el("a",{href:p.u,target:"_blank",rel:"noopener",textContent:p.n}),el("small",{textContent:p.id})),el("div",{className:"acts"},el("a",{className:"open",href:p.u,target:"_blank",rel:"noopener",textContent:"Solve ↗"}),el("button",{textContent:"✎",ariaLabel:"Note for "+p.n,onclick:()=>{note.hidden=!note.hidden}})),note);
+   out.push(row);
+  }
+ }
+ $("list").replaceChildren(...(out.length?out:[el("p",{textContent:"Nothing matches this filter."})]));
+}
+function sync(text){
+ const M={Jan:"01",Feb:"02",Mar:"03",Apr:"04",May:"05",Jun:"06",Jul:"07",Aug:"08",Sep:"09",Oct:"10",Nov:"11",Dec:"12"};
+ const lines=text.split("\n").reverse();let ok=0,tr=0;
+ for(const l of lines){
+  const p=P.find(p=>l.includes(" - "+p.n+"\t")||l.includes(" - "+p.n+"  "));if(!p)continue;
+  const m=l.match(/(\w{3})\/(\d\d)\/(\d{4})/),date=m&&M[m[1]]?`${m[3]}-${M[m[1]]}-${m[2]}`:undefined;
+  if(/Accepted|Happy New Year/.test(l)){if(st(p.id)!==2){set(p.id,2,date);ok++}}
+  else if(st(p.id)===0){set(p.id,1);tr++}
+ }
+ save();draw();return `Synced: ${ok} newly solved, ${tr} newly attempted.`;
+}
+$("q").oninput=$("sort").onchange=draw;
+$("seg").onclick=e=>{if(e.target.dataset.f!==undefined){F=e.target.dataset.f;draw()}};
+$("accent").onchange=e=>{S.accent=e.target.value;save();look()};
+$("mode").onclick=()=>{S.mode=S.mode==="light"?"":"light";save();look()};
+$("goal").onchange=e=>{S.goal=+e.target.value;save();stats()};
+$("add").onclick=()=>{const id=$("cid").value.trim().toUpperCase(),n=$("cn").value.trim();if(!/^\d+[A-Z]\d?$/.test(id)||!n){$("amsg").textContent="Enter an ID like 96A and a name.";return}if(P.some(p=>p.id===id)){$("amsg").textContent="That problem is already listed.";return}S.c.push({id,n});save();custom();$("cid").value=$("cn").value="";$("amsg").textContent="Added under My picks.";draw()};
+$("reset").onclick=()=>{if(!armed){armed=true;$("msg").textContent="This clears all ticks and notes. Press Reset again to confirm.";return}armed=false;S={s:{},d:{},n:{},c:S.c,accent:S.accent,mode:S.mode,goal:S.goal};save();draw();$("msg").textContent="Progress cleared."};
+addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();$("q").focus()}});
+$("shuffle").onclick=()=>{const a=P.filter(p=>st(p.id)!==2&&p!==pick);if(a.length){pick=a[Math.random()*a.length|0];stats()}};
+$("sync").onclick=()=>$("msg").textContent=sync($("box").value);
+$("exp").onclick=async()=>{const s=JSON.stringify(S);$("box").value=s;try{await navigator.clipboard.writeText(s);$("msg").textContent="Backup copied."}catch(e){$("box").select();$("msg").textContent="Select the text above and copy it."}};
+$("imp").onclick=()=>{try{const x=JSON.parse($("box").value);if(!x.s||!x.d||!x.n)throw 0;S=x;S.c=S.c||[];save();custom();look();draw();$("msg").textContent="Restored."}catch(e){$("msg").textContent="That text isn't a backup from this page."}};
+const boot=d=>{for(const k of["box","cid","cn","q"])if(d[k])$(k).value=d[k];look();draw()};
+window.claude?.hot?.snapshot(()=>Object.fromEntries(["box","cid","cn","q"].map(k=>[k,$(k).value])));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
